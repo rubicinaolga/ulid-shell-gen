@@ -1,0 +1,9 @@
+[package]
+name = "ulid-shell-gen"
+version = "0.1.0"
+edition = "2021"
+authors = ["Marta Pereira"]
+license = "MIT"
+description = "Generate and parse ULIDs from the command line using only the Rust standard library."
+
+[dependencies]
