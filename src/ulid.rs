@@ -122,3 +122,55 @@ impl fmt::Display for Ulid {
         f.write_str(&self.encode())
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn sample() -> Ulid {
+        Ulid::from_parts(1_723_512_345_678, 0x0123_4567_89AB_CDEF_0123)
+    }
+
+    #[test]
+    fn encode_is_twenty_six_chars() {
+        assert_eq!(sample().encode().len(), ENCODED_LEN);
+    }
+
+    #[test]
+    fn round_trip_keeps_the_timestamp() {
+        let text = sample().encode();
+        let parsed = Ulid::parse(&text).expect("should parse");
+        assert_eq!(parsed, sample());
+        assert_eq!(parsed.timestamp_ms(), 1_723_512_345_678);
+    }
+
+    #[test]
+    fn parse_accepts_lowercase() {
+        let text = sample().encode().to_lowercase();
+        assert_eq!(Ulid::parse(&text).expect("should parse"), sample());
+    }
+
+    #[test]
+    fn parse_rejects_bad_length() {
+        assert_eq!(Ulid::parse("01J8ZQ4T"), Err(UlidError::BadLength(8)));
+    }
+
+    #[test]
+    fn parse_rejects_excluded_letters() {
+        let text = "01J8ZQ4T7R6M2K9V3X5B8N0C1I";
+        assert_eq!(Ulid::parse(text), Err(UlidError::BadCharacter('I')));
+    }
+
+    #[test]
+    fn parse_rejects_overflow() {
+        let text = "81J8ZQ4T7R6M2K9V3X5B8N0C1D";
+        assert_eq!(Ulid::parse(text), Err(UlidError::TooLarge));
+    }
+
+    #[test]
+    fn from_parts_sets_the_random_bits() {
+        let ulid = Ulid::from_parts(42, 0xFF);
+        assert_eq!(ulid.timestamp_ms(), 42);
+        assert_eq!(ulid.as_bytes()[15], 0xFF);
+    }
+}
